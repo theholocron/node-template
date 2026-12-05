@@ -1,12 +1,16 @@
 import { defineConfig } from "@theholocron/cli";
-import { compose, nodeDocs, wikiCapability as wiki } from "@theholocron/holocron-config";
+import { compose, withCapabilities } from "@theholocron/cli/presets";
 
-const preset = compose(nodeDocs(), wiki());
+const { withDocs, withNode, withTypecheck, withWiki } = withCapabilities;
+
+const preset = compose(withNode(), withTypecheck(), withDocs(), withWiki());
+
+// `holocron new repo` renames `node-template` and fills `<description>` and `<homepage>`; `holocron sync` then writes
+// the workflows, hooks and configs this template does not keep.
 export default defineConfig({
 	...preset,
-	description:
-		"A modern NodeJS template with pre-configured tools, best practices, and CI/CD setup for rapid project development.",
-	homepage: "https://docs.theholocron.dev/node-template/",
+	description: "<description>",
+	homepage: "<homepage>",
 	repo: {
 		...preset.repo,
 		name: "theholocron/node-template",
@@ -19,10 +23,11 @@ export default defineConfig({
 	},
 	tasks: [
 		...preset.tasks,
-		{ name: "audit", required: true, with: { "run-knip": true } },
+		// The secret scan is no per-template decision: every repo made from a template runs it.
+		{ name: "scan:secrets", required: true },
+		"lint:unused",
 		{ name: "release", with: { "run-build": true } },
-		"sync",
-		{ name: "deploy", with: { type: "docs", name: "node-template" }, paths: ["docs/**"] },
+		"sync-repo",
 	],
 	providers: {
 		...preset.providers,
